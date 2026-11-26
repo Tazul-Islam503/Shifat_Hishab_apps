@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personal Transaction Ledger (Real-time)</title>
+  <title>Personal Transaction & Loan Ledger (Real-time)</title>
   <style>
     :root {
       --primary: #007bff;
@@ -14,6 +14,10 @@
       --danger-hover: #c82333;
       --warning: #ffc107;
       --warning-hover: #e0a800;
+      --info: #17a2b8;
+      --info-hover: #138496;
+      --purple: #6f42c1;
+      --purple-hover: #59339d;
       --bg-color: #f4f6f9;
       --card-bg: #ffffff;
       --text-color: #333333;
@@ -23,7 +27,7 @@
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       padding: 10px;
-      max-width: 800px;
+      max-width: 850px;
       margin: auto;
       background-color: var(--bg-color);
       color: var(--text-color);
@@ -58,16 +62,21 @@
     .section-content { display: none; padding-top: 5px; }
     .section-content.active { display: block; }
 
-    /* লেনদেন এবং হিস্টোরির আলাদা ট্যাব বাটন স্টাইল */
     .main-nav-buttons {
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
       margin-bottom: 12px;
     }
+    @media (max-width: 600px) {
+      .main-nav-buttons {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
     .nav-tab-btn {
-      flex: 1;
-      padding: 12px;
-      font-size: 1em;
+      padding: 11px 8px;
+      font-size: 0.9em;
       font-weight: bold;
       border-radius: 6px;
       border: 2px solid var(--primary);
@@ -113,11 +122,26 @@
     .btn-withdraw { background-color: var(--danger); }
     .btn-withdraw:hover { background-color: var(--danger-hover); }
 
+    .btn-lend { background-color: #d9534f; }
+    .btn-lend:hover { background-color: #c9302c; }
+
+    .btn-lend-return { background-color: #28a745; }
+    .btn-lend-return:hover { background-color: #218838; }
+
+    .btn-borrow { background-color: #17a2b8; }
+    .btn-borrow:hover { background-color: #138496; }
+
+    .btn-borrow-return { background-color: #6f42c1; }
+    .btn-borrow-return:hover { background-color: #59339d; }
+
     .btn-edit { background-color: var(--warning); color: #333; padding: 6px 10px; width: auto; font-size: 0.8em; margin-right: 4px; }
     .btn-edit:hover { background-color: var(--warning-hover); }
 
     .btn-delete { background-color: var(--danger); color: white; padding: 6px 10px; width: auto; font-size: 0.8em; }
     .btn-delete:hover { background-color: var(--danger-hover); }
+
+    .btn-view-hist { background-color: var(--info); color: white; padding: 6px 10px; width: auto; font-size: 0.8em; margin: 0; }
+    .btn-view-hist:hover { background-color: var(--info-hover); }
 
     .btn-filter { background-color: #17a2b8; width: 48%; display: inline-block; }
     .btn-filter:hover { background-color: #138496; }
@@ -125,23 +149,105 @@
     .btn-reset { background-color: #6c757d; width: 48%; display: inline-block; }
     .btn-reset:hover { background-color: #5a6268; }
 
+    .btn-sync {
+      background-color: #343a40;
+      width: auto;
+      padding: 8px 14px;
+      font-size: 0.85em;
+      margin: 0;
+    }
+    .btn-sync:hover { background-color: #23272b; }
+
+    /* বামে হাতে নগদ ও ডানে দেনাদার / পাওনাদার কার্ড */
+    .balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
     .balance-card {
       background: #e9ecef;
       padding: 12px;
       border-radius: 6px;
       text-align: center;
-      font-size: 1.1em;
+      font-size: 1.05em;
       font-weight: bold;
-      margin: 10px 0;
+      border: 1px solid #dee2e6;
+    }
+    .loan-card {
+      background: #f3e8ff;
+      border-color: #d8b4fe;
+    }
+
+    .loan-box {
+      background: #fff8eb;
+      border: 1px solid #ffeeba;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 500px) {
+      .btn-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .list-filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .list-filter-bar input {
+      flex: 2;
+      min-width: 180px;
+      margin: 0;
+      padding: 9px 10px;
+    }
+    .list-filter-bar select {
+      flex: 1;
+      min-width: 150px;
+      margin: 0;
+      padding: 9px 10px;
+    }
+
+    .badge-debtor {
+      background-color: #d4edda;
+      color: #155724;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: bold;
+    }
+    .badge-creditor {
+      background-color: #f8d7da;
+      color: #721c24;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: bold;
+    }
+    .badge-settled {
+      background-color: #e2e3e5;
+      color: #383d41;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: bold;
     }
 
     .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 580px; }
-    th, td { padding: 8px; border: 1px solid #ddd; text-align: left; font-size: 0.85em; word-break: break-word; vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 600px; }
+    th, td { padding: 8px; border: 1px solid #ddd; text-align: left; font-size: 0.85em; word-break: break-word; vertical-align: middle; }
     th { background-color: #f8f9fa; color: #333; }
     tfoot tr { background-color: #e9ecef; font-weight: bold; }
 
-    /* লেনদেনের বিবরণ কলামের সার্চ বক্স */
     .note-search-input {
       width: 100%;
       padding: 6px 8px;
@@ -164,6 +270,7 @@
     .date-inputs { display: flex; gap: 10px; flex-wrap: wrap; }
     .date-inputs div { flex: 1; min-width: 140px; }
     .date-inputs label { font-size: 0.85em; font-weight: bold; color: #555; }
+    .history-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -200,25 +307,27 @@
       </div>
     </div>
 
-    <!-- ১. নতুন অ্যাকাউন্ট হোল্ডার যোগ করার ফর্ম -->
+    <!-- ১. নতুন অ্যাকাউন্ট হোল্ডার / দেনাদার-পাওনাদারের নাম যোগ করার ফর্ম -->
     <div>
       <div class="section-header" onclick="toggleSection('add-customer-content')">
-        <span>👤 নতুন হিসাব খুলুন</span> <span>▼</span>
+        <span>👤 নতুন হিসাব / ব্যক্তির নাম যোগ করুন</span> <span>▼</span>
       </div>
       <div id="add-customer-content" class="box section-content">
-        <input type="text" id="customer-name" placeholder="Account Holder Name">
-        <input type="text" id="customer-phone" placeholder="Mobile Number">
-        <button onclick="addCustomer()">নতুন হিসাব সংরক্ষণ</button>
+        <input type="text" id="customer-name" placeholder="ব্যক্তি বা অ্যাকাউন্টের নাম লিখুন">
+        <input type="text" id="customer-phone" placeholder="মোবাইল নম্বর">
+        <button onclick="addCustomer()">নাম সংরক্ষণ করুন</button>
       </div>
     </div>
 
-    <!-- ২. আলাদা দুটি বাটন: লেনদেন করুন এবং লেনদেন হিস্টরি -->
+    <!-- ২. মূল নেভিগেশন বাটনসমূহ -->
     <div class="main-nav-buttons">
-      <button id="btn-tab-txn" class="nav-tab-btn active-tab" onclick="switchMainTab('txn')">💳 লেনদেন করুন</button>
+      <button id="btn-tab-txn" class="nav-tab-btn active-tab" onclick="switchMainTab('txn')">💳 জমা / খরচ</button>
+      <button id="btn-tab-loan" class="nav-tab-btn" onclick="switchMainTab('loan')">🤝 দেনাদার / পাওনাদার</button>
+      <button id="btn-tab-list" class="nav-tab-btn" onclick="switchMainTab('list')">📋 তালিকা</button>
       <button id="btn-tab-history" class="nav-tab-btn" onclick="switchMainTab('history')">📊 লেনদেন হিস্টরি</button>
     </div>
 
-    <!-- ট্যাব ১: শুধুমাত্র লেনদেন (জমা/খরচ) ও ব্যালেন্স সেকশন -->
+    <!-- ট্যাব ১: জমা ও খরচ -->
     <div id="transaction-tab-panel" class="box">
       <label for="customer-select-txn" style="font-weight: bold;">হিসাব নির্বাচন করুন:</label>
       <select id="customer-select-txn" onchange="syncAndLoadCustomer(this.value)">
@@ -226,8 +335,16 @@
       </select>
 
       <div id="customer-txn-details" style="display:none;">
-        <div class="balance-card">
-          Current Balance: <span id="current-balance" style="color:var(--success);">0</span> BDT
+        <!-- বামে হাতে নগদ, ডানে দেনাদার / পাওনাদার -->
+        <div class="balance-grid">
+          <div class="balance-card">
+            <div style="font-size: 0.9em; color: #555;">হাতে নগদ</div>
+            <div class="own-balance-display" style="margin-top: 4px;">0 BDT</div>
+          </div>
+          <div class="balance-card loan-card">
+            <div style="font-size: 0.9em; color: #555;">দেনাদার / পাওনাদার</div>
+            <div class="own-loan-display" style="margin-top: 4px;">0 BDT</div>
+          </div>
         </div>
 
         <label for="txn-date" style="font-size: 0.85em; font-weight: bold; color: #555;">Transaction Date & Time:</label>
@@ -243,15 +360,108 @@
       </div>
     </div>
 
-    <!-- ট্যাব ২: শুধুমাত্র ট্রানজেকশন হিস্টোরি এবং রিপোর্ট সেকশন -->
+    <!-- ট্যাব ২: দেনাদার / পাওনাদার লেনদেন -->
+    <div id="loan-tab-panel" class="box hidden">
+      <label for="customer-select-loan-owner" style="font-weight: bold;">১. আপনার নিজস্ব হিসাব নির্বাচন করুন:</label>
+      <select id="customer-select-loan-owner" onchange="syncAndLoadCustomer(this.value)">
+        <option value="">-- নিজস্ব হিসাব নির্বাচন করুন --</option>
+      </select>
+
+      <div id="loan-owner-details" style="display:none;">
+        <!-- বামে হাতে নগদ, ডানে দেনাদার / পাওনাদার -->
+        <div class="balance-grid">
+          <div class="balance-card">
+            <div style="font-size: 0.9em; color: #555;">হাতে নগদ</div>
+            <div class="own-balance-display" style="margin-top: 4px;">0 BDT</div>
+          </div>
+          <div class="balance-card loan-card">
+            <div style="font-size: 0.9em; color: #555;">দেনাদার / পাওনাদার</div>
+            <div class="own-loan-display" style="margin-top: 4px;">0 BDT</div>
+          </div>
+        </div>
+
+        <div class="loan-box">
+          <label for="loan-person-select" style="font-weight: bold; color: #856404;">২. দেনাদার / পাওনাদার ব্যক্তির নাম নির্বাচন করুন:</label>
+          <select id="loan-person-select" onchange="loadSelectedPersonLoanStatus()">
+            <option value="">-- ব্যক্তির নাম নির্বাচন করুন --</option>
+          </select>
+
+          <div id="selected-person-loan-card" class="balance-card" style="display:none; background:#fff; border:1px solid #ffeeba; margin-top:8px;">
+            <div id="selected-person-name-label" style="font-size:0.9em; color:#555; margin-bottom:4px;"></div>
+            <div id="selected-person-loan-amount" style="font-size:1.1em;">0 BDT</div>
+          </div>
+
+          <label for="loan-date" style="font-size: 0.85em; font-weight: bold; color: #555; margin-top:8px; display:block;">তারিখ ও সময়:</label>
+          <input type="datetime-local" id="loan-date">
+
+          <input type="number" id="loan-amount" placeholder="টাকার পরিমাণ লিখুন">
+          <input type="text" id="loan-note" placeholder="লেনদেনের বিবরণ লিখুন (ঐচ্ছিক)">
+
+          <div class="btn-grid-2">
+            <button class="btn-borrow" onclick="handleLoanTransaction('borrow')">💰 দেনা করলাম (হাতে নগদ +)</button>
+            <button class="btn-borrow-return" onclick="handleLoanTransaction('borrow_return')">💸 দেনা পরিশোধ (হাতে নগদ -)</button>
+            <button class="btn-lend" onclick="handleLoanTransaction('lend')">📤 ধার দিলাম / দেনাদার (হাতে নগদ -)</button>
+            <button class="btn-lend-return" onclick="handleLoanTransaction('lend_return')">📥 দেনাদার ফেরত দিলো (হাতে নগদ +)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ট্যাব ৩: দেনাদার ও পাওনাদার তালিকা -->
+    <div id="list-tab-panel" class="box hidden">
+      <h3>📋 দেনাদার ও পাওনাদারের তালিকা</h3>
+
+      <div class="balance-grid">
+        <div class="balance-card" style="background: #d4edda; border-color: #c3e6cb;">
+          <div style="font-size: 0.85em; color: #155724;">মোট দেনাদার (আপনার পাওনা)</div>
+          <div id="list-total-debtor" style="color: #155724; margin-top: 4px;">0 BDT</div>
+        </div>
+        <div class="balance-card" style="background: #f8d7da; border-color: #f5c6cb;">
+          <div style="font-size: 0.85em; color: #721c24;">মোট পাওনাদার (আপনার দেনা)</div>
+          <div id="list-total-creditor" style="color: #721c24; margin-top: 4px;">0 BDT</div>
+        </div>
+      </div>
+
+      <div class="list-filter-bar">
+        <input type="text" id="list-search-name" placeholder="🔍 নাম বা মোবাইল নম্বর লিখে খুঁজুন..." oninput="renderDebtorCreditorList()">
+        <select id="list-filter-type" onchange="renderDebtorCreditorList()">
+          <option value="all">সকল ব্যক্তি</option>
+          <option value="debtor">শুধু দেনাদার (পাওনা)</option>
+          <option value="creditor">শুধু পাওনাদার (দেনা)</option>
+          <option value="settled">পরিশোধিত (0 BDT)</option>
+        </select>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ক্রমিক</th>
+              <th>নাম</th>
+              <th>মোবাইল</th>
+              <th>ধরন</th>
+              <th>টাকার পরিমাণ</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="debtor-creditor-list-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ট্যাব ৪: ট্রানজেকশন হিস্টোরি এবং রিপোর্ট সেকশন -->
     <div id="history-tab-panel" class="box hidden">
-      <label for="customer-select-history" style="font-weight: bold;">হিসাব নির্বাচন করুন:</label>
+      <label for="customer-select-history" style="font-weight: bold;">হিসাব / ব্যক্তির নাম নির্বাচন করুন:</label>
       <select id="customer-select-history" onchange="syncAndLoadCustomer(this.value)">
         <option value="">-- নির্বাচন করুন --</option>
       </select>
 
       <div id="customer-history-details" style="display:none; margin-top: 10px;">
-        <!-- তারিখ ফিল্টার করার বক্স -->
+        <div class="history-toolbar">
+          <span style="font-size: 0.85em; color: #666;">হিসাব পুনরায় মিলিয়ে নিতে সিঙ্ক বাটন ব্যবহার করুন:</span>
+          <button class="btn-sync" onclick="recalculateAndSyncBalances()">🔄 ব্যালেন্স সিঙ্ক / ঠিক করুন</button>
+        </div>
+
         <div class="filter-container">
           <div class="date-inputs">
             <div>
@@ -261,6 +471,14 @@
             <div>
               <label for="filter-end-date">To Date:</label>
               <input type="date" id="filter-end-date">
+            </div>
+            <div>
+              <label for="filter-txn-category">লেনদেনের ধরন:</label>
+              <select id="filter-txn-category" onchange="applyFilters()" style="padding: 11px;">
+                <option value="all">সকল লেনদেন</option>
+                <option value="personal">শুধু জমা / খরচ</option>
+                <option value="loan">শুধু দেনাদার / পাওনাদার</option>
+              </select>
             </div>
           </div>
           <div style="margin-top: 5px;">
@@ -283,16 +501,11 @@
                 <th>অ্যাকশন</th>
               </tr>
             </thead>
-            <tbody id="history-body">
-              <!-- ডাইনামিক ডাটা এখানে লোড হবে -->
-            </tbody>
-            <tfoot id="history-footer">
-              <!-- মোট হিসাব বা সাব-টোটাল এখানে দেখাবে -->
-            </tfoot>
+            <tbody id="history-body"></tbody>
+            <tfoot id="history-footer"></tfoot>
           </table>
         </div>
 
-        <!-- পেজিনেশন বাটন (ফিল্টার না থাকলে দেখাবে) -->
         <div class="pagination-container" id="pagination-wrapper">
           <button id="prev-btn" onclick="changePage(-1)">Previous</button>
           <span id="page-info">Page 1 of 1</span>
@@ -327,44 +540,77 @@
     let currentRole = "staff";
     let currentUser = null;
     let selectedCustomerId = "";
+    let allCustomersMap = {};
 
     let allCustomerTransactions = [];
     let allFilteredTransactions = [];
     let currentPage = 1;
     const rowsPerPage = 5;
-    let unsubscribeBalance = null;
     let unsubscribeHistory = null;
 
-    // উপরে থাকা কলাপসিবল সেকশন (Add User / Add Customer) টগল করা
     window.toggleSection = (contentId) => {
-      const content = document.getElementById(contentId);
-      content.classList.toggle('active');
+      document.getElementById(contentId).classList.toggle('active');
     };
 
-    // আলাদা দুটি মেইন বাটনের মাধ্যমে সেকশন পরিবর্তন (একটার ভেতর আরেকটা ঢুকবে না)
     window.switchMainTab = (tabName) => {
       const txnPanel = document.getElementById("transaction-tab-panel");
+      const loanPanel = document.getElementById("loan-tab-panel");
+      const listPanel = document.getElementById("list-tab-panel");
       const historyPanel = document.getElementById("history-tab-panel");
+
       const btnTxn = document.getElementById("btn-tab-txn");
+      const btnLoan = document.getElementById("btn-tab-loan");
+      const btnList = document.getElementById("btn-tab-list");
       const btnHistory = document.getElementById("btn-tab-history");
+
+      txnPanel.classList.add("hidden");
+      loanPanel.classList.add("hidden");
+      listPanel.classList.add("hidden");
+      historyPanel.classList.add("hidden");
+
+      btnTxn.classList.remove("active-tab");
+      btnLoan.classList.remove("active-tab");
+      btnList.classList.remove("active-tab");
+      btnHistory.classList.remove("active-tab");
 
       if (tabName === 'txn') {
         txnPanel.classList.remove("hidden");
-        historyPanel.classList.add("hidden");
         btnTxn.classList.add("active-tab");
-        btnHistory.classList.remove("active-tab");
+      } else if (tabName === 'loan') {
+        loanPanel.classList.remove("hidden");
+        btnLoan.classList.add("active-tab");
+      } else if (tabName === 'list') {
+        listPanel.classList.remove("hidden");
+        btnList.classList.add("active-tab");
+        renderDebtorCreditorList();
       } else {
-        txnPanel.classList.add("hidden");
         historyPanel.classList.remove("hidden");
-        btnTxn.classList.remove("active-tab");
         btnHistory.classList.add("active-tab");
       }
     };
 
-    function setDefaultTxnDate() {
+    window.openPersonHistory = (personId) => {
+      syncAndLoadCustomer(personId);
+      switchMainTab('history');
+    };
+
+    function setDefaultTxnDates() {
       const now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      document.getElementById("txn-date").value = now.toISOString().slice(0, 16);
+      const isoNow = now.toISOString().slice(0, 16);
+      document.getElementById("txn-date").value = isoNow;
+      document.getElementById("loan-date").value = isoNow;
+    }
+
+    function formatLoanStatusHtml(loanBal, personName = "") {
+      const prefixName = personName ? `<strong>${personName}</strong> — ` : "";
+      if (loanBal > 0) {
+        return `<span style="color: var(--success); font-weight: bold;">${prefixName}দেনাদার (পাওনা): ${loanBal} BDT</span>`;
+      } else if (loanBal < 0) {
+        return `<span style="color: var(--danger); font-weight: bold;">${prefixName}পাওনাদার (দেনা): ${Math.abs(loanBal)} BDT</span>`;
+      } else {
+        return `<span style="color: #555; font-weight: bold;">${prefixName}0 BDT</span>`;
+      }
     }
 
     onAuthStateChanged(auth, async (user) => {
@@ -447,7 +693,6 @@
         alert(`New User (${email}) with role [${role.toUpperCase()}] created successfully!`);
         document.getElementById("reg-email").value = "";
         document.getElementById("reg-password").value = "";
-        
         signOut(tempAuth);
       } catch (e) {
         alert("Error creating user: " + e.message);
@@ -474,15 +719,15 @@
       }
 
       loadCustomerListRealtime();
-      setDefaultTxnDate();
+      setDefaultTxnDates();
     }
 
     window.addCustomer = async () => {
       const name = document.getElementById("customer-name").value.trim();
       const phone = document.getElementById("customer-phone").value.trim();
 
-      if (!name || !phone) {
-        alert("Please provide both name and mobile number!");
+      if (!name) {
+        alert("অনুগ্রহ করে ব্যক্তি বা অ্যাকাউন্টের নাম লিখুন!");
         return;
       }
 
@@ -490,11 +735,12 @@
         const newCustomerRef = push(ref(db, 'customers'));
         await set(newCustomerRef, {
           name: name,
-          phone: phone,
+          phone: phone || "N/A",
           balance: 0,
+          loanBalance: 0,
           createdAt: Date.now()
         });
-        alert("Customer added successfully!");
+        alert(`"${name}" সফলভাবে যুক্ত হয়েছে!`);
         document.getElementById("customer-name").value = "";
         document.getElementById("customer-phone").value = "";
       } catch (e) {
@@ -502,46 +748,196 @@
       }
     };
 
-    // উভয় ট্যাবের কাস্টমার ড্রপডাউন রিয়েল-টাইমে আপডেট রাখা
+    function updateBalanceCardsUI() {
+      if (!selectedCustomerId || !allCustomersMap[selectedCustomerId]) return;
+
+      const selectedData = allCustomersMap[selectedCustomerId];
+      const bal = selectedData.balance || 0;
+      const ownLoanBal = selectedData.loanBalance || 0;
+
+      let totalReceivable = 0;
+      let totalPayable = 0;
+
+      Object.keys(allCustomersMap).forEach(cid => {
+        if (cid !== selectedCustomerId) {
+          const lBal = allCustomersMap[cid].loanBalance || 0;
+          if (lBal > 0) totalReceivable += lBal;
+          else if (lBal < 0) totalPayable += Math.abs(lBal);
+        }
+      });
+
+      document.querySelectorAll(".own-balance-display").forEach(el => {
+        el.innerHTML = bal < 0 
+          ? `<span style="color:red;">${bal} BDT (ঘাটতি)</span>` 
+          : `<span style="color:var(--success);">${bal} BDT</span>`;
+      });
+
+      document.querySelectorAll(".own-loan-display").forEach(el => {
+        if (ownLoanBal !== 0) {
+          el.innerHTML = formatLoanStatusHtml(ownLoanBal);
+        } else if (totalReceivable > 0 || totalPayable > 0) {
+          let parts = [];
+          if (totalReceivable > 0) parts.push(`<span style="color:var(--success);">পাওনা: ${totalReceivable}</span>`);
+          if (totalPayable > 0) parts.push(`<span style="color:var(--danger);">দেনা: ${totalPayable}</span>`);
+          el.innerHTML = `${parts.join(" | ")} BDT`;
+        } else {
+          el.innerHTML = `<span style="color:#555;">0 BDT</span>`;
+        }
+      });
+    }
+
+    window.renderDebtorCreditorList = () => {
+      const tbody = document.getElementById("debtor-creditor-list-body");
+      const searchText = (document.getElementById("list-search-name").value || "").trim().toLowerCase();
+      const filterType = document.getElementById("list-filter-type").value;
+
+      let totalDebtor = 0;
+      let totalCreditor = 0;
+      const entries = [];
+
+      Object.keys(allCustomersMap).forEach(cid => {
+        const data = allCustomersMap[cid];
+        const lBal = Number(data.loanBalance || 0);
+
+        if (lBal > 0) totalDebtor += lBal;
+        if (lBal < 0) totalCreditor += Math.abs(lBal);
+
+        // নিজের সিলেক্ট করা মূল অ্যাকাউন্ট বাদ দিয়ে বাকিদের তালিকা দেখানো (যদি লেনদেন থাকে বা নাম থাকে)
+        if (cid === selectedCustomerId && lBal === 0) return;
+
+        if (filterType === "debtor" && lBal <= 0) return;
+        if (filterType === "creditor" && lBal >= 0) return;
+        if (filterType === "settled" && lBal !== 0) return;
+
+        if (searchText) {
+          const nameMatch = (data.name || "").toLowerCase().includes(searchText);
+          const phoneMatch = (data.phone || "").toLowerCase().includes(searchText);
+          if (!nameMatch && !phoneMatch) return;
+        }
+
+        entries.push({ id: cid, ...data, loanBalance: lBal });
+      });
+
+      document.getElementById("list-total-debtor").innerText = `${totalDebtor} BDT`;
+      document.getElementById("list-total-creditor").innerText = `${totalCreditor} BDT`;
+
+      // দেনাদার ও পাওনাদার আগে দেখাতে সর্ট করা
+      entries.sort((a, b) => Math.abs(b.loanBalance) - Math.abs(a.loanBalance));
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">কোনো দেনাদার বা পাওনাদারের তথ্য পাওয়া যায়নি।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map((item, idx) => {
+        let statusBadge = `<span class="badge-settled">পরিশোধিত</span>`;
+        let amountText = `<span style="color:#555; font-weight:bold;">0 BDT</span>`;
+
+        if (item.loanBalance > 0) {
+          statusBadge = `<span class="badge-debtor">দেনাদার (পাওনা)</span>`;
+          amountText = `<span style="color:var(--success); font-weight:bold;">${item.loanBalance} BDT</span>`;
+        } else if (item.loanBalance < 0) {
+          statusBadge = `<span class="badge-creditor">পাওনাদার (দেনা)</span>`;
+          amountText = `<span style="color:var(--danger); font-weight:bold;">${Math.abs(item.loanBalance)} BDT</span>`;
+        }
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-weight:bold;">${item.name}</td>
+            <td>${item.phone && item.phone !== "N/A" ? item.phone : "-"}</td>
+            <td>${statusBadge}</td>
+            <td>${amountText}</td>
+            <td>
+              <button class="btn-view-hist" onclick="openPersonHistory('${item.id}')">হিস্টরি</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
     function loadCustomerListRealtime() {
       const selectTxn = document.getElementById("customer-select-txn");
+      const selectLoanOwner = document.getElementById("customer-select-loan-owner");
       const selectHistory = document.getElementById("customer-select-history");
+      const selectLoanPerson = document.getElementById("loan-person-select");
       const customersRef = ref(db, 'customers');
 
       onValue(customersRef, (snapshot) => {
+        allCustomersMap = {};
         const optionsHtml = ['<option value="">-- নির্বাচন করুন --</option>'];
 
         if (snapshot.exists()) {
           snapshot.forEach((childSnapshot) => {
             const customerId = childSnapshot.key;
             const data = childSnapshot.val();
-            optionsHtml.push(`<option value="${customerId}">${data.name} (${data.phone})</option>`);
+            allCustomersMap[customerId] = data;
+
+            const phoneLabel = (data.phone && data.phone !== "N/A") ? ` (${data.phone})` : "";
+            const lBal = data.loanBalance || 0;
+            let statusTag = "";
+            if (lBal > 0) {
+              statusTag = ` [দেনাদার: ${lBal} BDT]`;
+            } else if (lBal < 0) {
+              statusTag = ` [পাওনাদার: ${Math.abs(lBal)} BDT]`;
+            }
+
+            optionsHtml.push(`<option value="${customerId}">${data.name}${phoneLabel}${statusTag}</option>`);
           });
         }
 
         const joinedOptions = optionsHtml.join("");
+        const prevLoanPerson = selectLoanPerson.value;
+
         selectTxn.innerHTML = joinedOptions;
+        selectLoanOwner.innerHTML = joinedOptions;
         selectHistory.innerHTML = joinedOptions;
+        selectLoanPerson.innerHTML = joinedOptions;
 
         selectTxn.value = selectedCustomerId;
+        selectLoanOwner.value = selectedCustomerId;
         selectHistory.value = selectedCustomerId;
+        selectLoanPerson.value = prevLoanPerson;
+
+        updateBalanceCardsUI();
+        loadSelectedPersonLoanStatus();
+        renderDebtorCreditorList();
       });
     }
 
-    // যেকোনো ড্রপডাউন থেকে কাস্টমার সিলেক্ট করলে দুটিই সিঙ্ক হবে এবং ডাটা লোড হবে
+    window.loadSelectedPersonLoanStatus = () => {
+      const personId = document.getElementById("loan-person-select").value;
+      const card = document.getElementById("selected-person-loan-card");
+      const nameLabel = document.getElementById("selected-person-name-label");
+      const amountLabel = document.getElementById("selected-person-loan-amount");
+
+      if (!personId || !allCustomersMap[personId]) {
+        card.style.display = "none";
+        return;
+      }
+
+      const person = allCustomersMap[personId];
+      const lBal = person.loanBalance || 0;
+      card.style.display = "block";
+      nameLabel.innerText = `নির্বাচিত ব্যক্তি: ${person.name}`;
+      amountLabel.innerHTML = formatLoanStatusHtml(lBal);
+    };
+
     window.syncAndLoadCustomer = (customerId) => {
       selectedCustomerId = customerId;
       document.getElementById("customer-select-txn").value = customerId;
+      document.getElementById("customer-select-loan-owner").value = customerId;
       document.getElementById("customer-select-history").value = customerId;
 
       const txnDetailsDiv = document.getElementById("customer-txn-details");
+      const loanOwnerDetailsDiv = document.getElementById("loan-owner-details");
       const historyDetailsDiv = document.getElementById("customer-history-details");
 
-      if (unsubscribeBalance) unsubscribeBalance();
       if (unsubscribeHistory) unsubscribeHistory();
 
       if (!customerId) {
         txnDetailsDiv.style.display = "none";
+        loanOwnerDetailsDiv.style.display = "none";
         historyDetailsDiv.style.display = "none";
         allCustomerTransactions = [];
         allFilteredTransactions = [];
@@ -549,22 +945,72 @@
       }
 
       txnDetailsDiv.style.display = "block";
+      loanOwnerDetailsDiv.style.display = "block";
       historyDetailsDiv.style.display = "block";
-      setDefaultTxnDate();
-
-      // রিয়েল-টাইম ব্যালেন্স আপডেট
-      const custRef = ref(db, 'customers/' + customerId);
-      unsubscribeBalance = onValue(custRef, (snapshot) => {
-        if (snapshot.exists()) {
-          const bal = snapshot.val().balance || 0;
-          document.getElementById("current-balance").innerHTML = bal < 0 
-            ? `<span style="color:red;">${bal} BDT (Loan)</span>` 
-            : `<span style="color:var(--success);">${bal} BDT</span>`;
-        }
-      });
+      setDefaultTxnDates();
+      updateBalanceCardsUI();
+      renderDebtorCreditorList();
 
       currentPage = 1;
       loadHistoryRealtime(customerId);
+    };
+
+    window.recalculateAndSyncBalances = async () => {
+      if (currentRole !== "admin") {
+        alert("Permission Denied! Only Admin can sync/recalculate balances.");
+        return;
+      }
+
+      try {
+        const [custSnap, histSnap] = await Promise.all([
+          get(ref(db, 'customers')),
+          get(ref(db, 'ledger_history'))
+        ]);
+
+        const calculatedBalances = {};
+        if (custSnap.exists()) {
+          custSnap.forEach(child => {
+            calculatedBalances[child.key] = { balance: 0, loanBalance: 0 };
+          });
+        }
+
+        const txns = [];
+        if (histSnap.exists()) {
+          histSnap.forEach(child => {
+            txns.push({ id: child.key, ...child.val() });
+          });
+        }
+
+        txns.sort((a, b) => a.timestamp - b.timestamp);
+
+        txns.forEach(data => {
+          const cid = data.customerId;
+          if (!calculatedBalances[cid]) {
+            calculatedBalances[cid] = { balance: 0, loanBalance: 0 };
+          }
+
+          if (data.type === 'deposit' || data.type === 'lend_return' || data.type === 'borrow') {
+            calculatedBalances[cid].balance += Number(data.amount || 0);
+          } else if (data.type === 'withdraw' || data.type === 'lend' || data.type === 'borrow_return') {
+            calculatedBalances[cid].balance -= Number(data.amount || 0);
+          } else if (data.type === 'person_lend' || data.type === 'person_borrow_return') {
+            calculatedBalances[cid].loanBalance += Number(data.amount || 0);
+          } else if (data.type === 'person_lend_return' || data.type === 'person_borrow') {
+            calculatedBalances[cid].loanBalance -= Number(data.amount || 0);
+          }
+        });
+
+        const updates = {};
+        Object.keys(calculatedBalances).forEach(cid => {
+          updates[`customers/${cid}/balance`] = calculatedBalances[cid].balance;
+          updates[`customers/${cid}/loanBalance`] = calculatedBalances[cid].loanBalance;
+        });
+
+        await update(ref(db), updates);
+        alert("সকল হিসাবের হাতে নগদ ও দেনাদার/পাওনাদার ব্যালেন্স সফলভাবে সিঙ্ক করা হয়েছে!");
+      } catch (e) {
+        alert("Sync Error: " + e.message);
+      }
     };
 
     window.handleTransaction = async (type) => {
@@ -607,23 +1053,128 @@
         alert("Transaction completed successfully!");
         document.getElementById("txn-amount").value = "";
         document.getElementById("txn-note").value = "";
-        setDefaultTxnDate();
+        setDefaultTxnDates();
       } catch (e) {
         alert("Error: " + e.message);
       }
     };
 
-    // তারিখ এবং বিবরণ (Note) অনুযায়ী ফিল্টার প্রয়োগ
+    window.handleLoanTransaction = async (loanAction) => {
+      const ownerId = selectedCustomerId;
+      const personId = document.getElementById("loan-person-select").value;
+      const amount = parseFloat(document.getElementById("loan-amount").value);
+      const customNote = document.getElementById("loan-note").value.trim();
+      const customDateVal = document.getElementById("loan-date").value;
+
+      if (!ownerId) {
+        alert("প্রথমে আপনার নিজস্ব হিসাব নির্বাচন করুন!");
+        return;
+      }
+      if (!personId) {
+        alert("দেনাদার বা পাওনাদার ব্যক্তির নাম নির্বাচন করুন!");
+        return;
+      }
+      if (ownerId === personId) {
+        alert("নিজস্ব হিসাব এবং দেনাদার/পাওনাদার একই হতে পারে না!");
+        return;
+      }
+      if (!amount || amount <= 0) {
+        alert("সঠিক টাকার পরিমাণ লিখুন!");
+        return;
+      }
+
+      const timestamp = customDateVal ? new Date(customDateVal).getTime() : Date.now();
+      const pairKey = `${ownerId}_${personId}_${timestamp}_${Math.random().toString(36).slice(2, 7)}`;
+
+      try {
+        const ownerRef = ref(db, 'customers/' + ownerId);
+        const personRef = ref(db, 'customers/' + personId);
+
+        const [ownerSnap, personSnap] = await Promise.all([get(ownerRef), get(personRef)]);
+        const ownerData = ownerSnap.val();
+        const personData = personSnap.val();
+
+        let ownerBalance = ownerData.balance || 0;
+        let personLoanBalance = personData.loanBalance || 0;
+
+        let ownerDefaultNote = "";
+        let personDefaultNote = "";
+
+        if (loanAction === 'borrow') {
+          ownerBalance += amount;
+          personLoanBalance -= amount;
+          ownerDefaultNote = `পাওনাদার ${personData.name}-এর কাছ থেকে দেনা করা হলো`;
+          personDefaultNote = `পাওনাদার: ${ownerData.name}-কে ধার দেওয়া হলো`;
+        } else if (loanAction === 'borrow_return') {
+          ownerBalance -= amount;
+          personLoanBalance += amount;
+          ownerDefaultNote = `পাওনাদার ${personData.name}-এর দেনা পরিশোধ করা হলো`;
+          personDefaultNote = `পাওনাদার: ${ownerData.name}-এর কাছ থেকে পাওনা পরিশোধ পাওয়া গেল`;
+        } else if (loanAction === 'lend') {
+          ownerBalance -= amount;
+          personLoanBalance += amount;
+          ownerDefaultNote = `দেনাদার ${personData.name}-কে ধার দেওয়া হলো`;
+          personDefaultNote = `দেনাদার: ${ownerData.name}-এর কাছ থেকে ধার নেওয়া হলো`;
+        } else if (loanAction === 'lend_return') {
+          ownerBalance += amount;
+          personLoanBalance -= amount;
+          ownerDefaultNote = `দেনাদার ${personData.name}-এর কাছ থেকে ধার ফেরত পাওয়া গেল`;
+          personDefaultNote = `দেনাদার: ${ownerData.name}-কে ধার ফেরত দেওয়া হলো`;
+        }
+
+        await Promise.all([
+          update(ownerRef, { balance: ownerBalance }),
+          update(personRef, { loanBalance: personLoanBalance })
+        ]);
+
+        const finalOwnerNote = customNote ? `${ownerDefaultNote} (${customNote})` : ownerDefaultNote;
+        const finalPersonNote = customNote ? `${personDefaultNote} (${customNote})` : personDefaultNote;
+
+        const ownerHistoryRef = push(ref(db, 'ledger_history'));
+        const personHistoryRef = push(ref(db, 'ledger_history'));
+
+        await Promise.all([
+          set(ownerHistoryRef, {
+            customerId: ownerId,
+            relatedPersonId: personId,
+            linkedTxnId: personHistoryRef.key,
+            pairKey: pairKey,
+            type: loanAction,
+            amount: amount,
+            note: finalOwnerNote,
+            timestamp: timestamp
+          }),
+          set(personHistoryRef, {
+            customerId: personId,
+            relatedPersonId: ownerId,
+            linkedTxnId: ownerHistoryRef.key,
+            pairKey: pairKey,
+            type: 'person_' + loanAction,
+            amount: amount,
+            note: finalPersonNote,
+            timestamp: timestamp
+          })
+        ]);
+
+        alert("লেনদেন সফলভাবে সম্পন্ন হয়েছে এবং হাতে নগদ সমন্বয় করা হয়েছে!");
+        document.getElementById("loan-amount").value = "";
+        document.getElementById("loan-note").value = "";
+        setDefaultTxnDates();
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    };
+
     window.applyFilters = () => {
       currentPage = 1;
       filterAndRenderTransactions();
     };
 
-    // সব ফিল্টার রিসেট করে ডিফল্ট পেজিনেশন অবস্থায় ফিরিয়ে আনা
     window.resetAllFilters = () => {
       document.getElementById("filter-start-date").value = "";
       document.getElementById("filter-end-date").value = "";
       document.getElementById("filter-note-text").value = "";
+      document.getElementById("filter-txn-category").value = "all";
       currentPage = 1;
       filterAndRenderTransactions();
     };
@@ -654,20 +1205,28 @@
           });
         }
 
-        // পুরনো থেকে নতুন সাজিয়ে প্রতিটি লেনদেনের পরের অবশিষ্ট ব্যালেন্স হিসাব
         transactions.sort((a, b) => a.timestamp - b.timestamp);
 
         let runningBalance = 0;
+        let runningLoanBalance = 0;
+
         transactions.forEach(data => {
-          if (data.type === 'deposit') {
-            runningBalance += data.amount;
-          } else {
-            runningBalance -= data.amount;
+          if (data.type === 'deposit' || data.type === 'lend_return' || data.type === 'borrow') {
+            runningBalance += Number(data.amount || 0);
+          } else if (data.type === 'withdraw' || data.type === 'lend' || data.type === 'borrow_return') {
+            runningBalance -= Number(data.amount || 0);
           }
+
+          if (data.type === 'person_lend' || data.type === 'person_borrow_return') {
+            runningLoanBalance += Number(data.amount || 0);
+          } else if (data.type === 'person_lend_return' || data.type === 'person_borrow') {
+            runningLoanBalance -= Number(data.amount || 0);
+          }
+
           data.runningBalance = runningBalance;
+          data.runningLoanBalance = runningLoanBalance;
         });
 
-        // নতুন লেনদেনগুলো উপরে রাখা
         transactions.sort((a, b) => b.timestamp - a.timestamp);
         allCustomerTransactions = transactions;
 
@@ -679,6 +1238,7 @@
       const startDateVal = document.getElementById("filter-start-date").value;
       const endDateVal = document.getElementById("filter-end-date").value;
       const noteSearchVal = document.getElementById("filter-note-text").value.trim().toLowerCase();
+      const categoryVal = document.getElementById("filter-txn-category").value;
 
       allFilteredTransactions = allCustomerTransactions.filter(data => {
         const txnDate = new Date(data.timestamp);
@@ -694,6 +1254,11 @@
         if (noteSearchVal) {
           const noteText = (data.note || "").toLowerCase();
           if (!noteText.includes(noteSearchVal)) return false;
+        }
+        if (categoryVal === "personal") {
+          if (data.type !== 'deposit' && data.type !== 'withdraw') return false;
+        } else if (categoryVal === "loan") {
+          if (data.type === 'deposit' || data.type === 'withdraw') return false;
         }
         return true;
       });
@@ -711,27 +1276,26 @@
       let totalWithdrawal = 0;
 
       allFilteredTransactions.forEach(data => {
-        if (data.type === 'deposit') {
-          totalDeposit += data.amount;
+        if (['deposit', 'lend_return', 'borrow', 'person_lend', 'person_borrow_return'].includes(data.type)) {
+          totalDeposit += Number(data.amount || 0);
         } else {
-          totalWithdrawal += data.amount;
+          totalWithdrawal += Number(data.amount || 0);
         }
       });
 
       const startDateVal = document.getElementById("filter-start-date").value;
       const endDateVal = document.getElementById("filter-end-date").value;
       const noteSearchVal = document.getElementById("filter-note-text").value.trim();
-      const isFiltered = (startDateVal !== "" || endDateVal !== "" || noteSearchVal !== "");
+      const categoryVal = document.getElementById("filter-txn-category").value;
+      const isFiltered = (startDateVal !== "" || endDateVal !== "" || noteSearchVal !== "" || categoryVal !== "all");
 
       if (allFilteredTransactions.length > 0) {
         let itemsToDisplay = [];
 
         if (isFiltered) {
-          // ফিল্টারিং চালু থাকলে কোনো পেজিনেশন থাকবে না, সব ফলাফল একসাথে দেখাবে
           itemsToDisplay = allFilteredTransactions;
           paginationWrapper.style.display = "none";
         } else {
-          // ফিল্টার না থাকলে পেজিনেশন দেখাবে
           paginationWrapper.style.display = "flex";
           const totalPages = Math.ceil(allFilteredTransactions.length / rowsPerPage);
           if (currentPage > totalPages) currentPage = totalPages;
@@ -753,19 +1317,70 @@
           const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
           const formattedDate = `${day}-${months[dateObj.getMonth()]} ${dateObj.getFullYear()} ${dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
-          const typeLabel = data.type === 'deposit' ? 'Deposit' : 'Withdrawal';
-          const amountColor = data.type === 'deposit' ? 'green' : 'red';
-          const prefix = data.type === 'deposit' ? '+' : '-';
+          let typeLabel = '';
+          let amountColor = '';
+          let prefix = '';
+          let balanceDisplayHtml = '';
 
-          let balanceDisplayHtml = data.runningBalance < 0 
-            ? `<span style="color: red; font-weight: bold;">${data.runningBalance} BDT (Loan)</span>` 
-            : `<span style="color: #333; font-weight: bold;">${data.runningBalance} BDT</span>`;
+          const isPersonLoanEntry = data.type.startsWith('person_');
+
+          if (data.type === 'deposit') {
+            typeLabel = 'Deposit';
+            amountColor = 'green';
+            prefix = '+';
+          } else if (data.type === 'withdraw') {
+            typeLabel = 'Withdrawal';
+            amountColor = 'red';
+            prefix = '-';
+          } else if (data.type === 'borrow') {
+            typeLabel = 'দেনা করলাম';
+            amountColor = 'green';
+            prefix = '+';
+          } else if (data.type === 'borrow_return') {
+            typeLabel = 'দেনা পরিশোধ';
+            amountColor = 'red';
+            prefix = '-';
+          } else if (data.type === 'lend') {
+            typeLabel = 'ধার দিলাম';
+            amountColor = 'red';
+            prefix = '-';
+          } else if (data.type === 'lend_return') {
+            typeLabel = 'দেনাদার ফেরত দিলো';
+            amountColor = 'green';
+            prefix = '+';
+          } else if (data.type === 'person_lend') {
+            typeLabel = 'দেনাদার (পাওনা)';
+            amountColor = 'green';
+            prefix = '+';
+          } else if (data.type === 'person_lend_return') {
+            typeLabel = 'দেনাদার ফেরত';
+            amountColor = '#17a2b8';
+            prefix = '-';
+          } else if (data.type === 'person_borrow') {
+            typeLabel = 'পাওনাদার (দেনা)';
+            amountColor = 'red';
+            prefix = '-';
+          } else if (data.type === 'person_borrow_return') {
+            typeLabel = 'পাওনাদার পরিশোধ';
+            amountColor = '#6f42c1';
+            prefix = '+';
+          }
+
+          if (isPersonLoanEntry) {
+            balanceDisplayHtml = formatLoanStatusHtml(data.runningLoanBalance);
+          } else {
+            balanceDisplayHtml = data.runningBalance < 0 
+              ? `<span style="color: red; font-weight: bold;">${data.runningBalance} BDT (Loan)</span>` 
+              : `<span style="color: #333; font-weight: bold;">${data.runningBalance} BDT</span>`;
+          }
 
           const safeNote = (data.note || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+          const linkedId = data.linkedTxnId || "";
+          const relPersonId = data.relatedPersonId || "";
 
           const actionBtnHtml = (currentRole === "admin") 
-            ? `<button class="btn-edit" onclick="editTransaction('${data.id}', '${safeNote}', ${data.amount}, '${data.type}', '${data.customerId}', ${data.timestamp})">Edit</button>` +
-              `<button class="btn-delete" onclick="deleteTransaction('${data.id}', ${data.amount}, '${data.type}', '${data.customerId}')">Delete</button>`
+            ? `<button class="btn-edit" onclick="editTransaction('${data.id}', '${safeNote}', ${data.amount}, '${data.type}', '${data.customerId}', ${data.timestamp}, '${linkedId}', '${relPersonId}')">Edit</button>` +
+              `<button class="btn-delete" onclick="deleteTransaction('${data.id}', ${data.amount}, '${data.type}', '${data.customerId}', '${linkedId}', '${relPersonId}')">Delete</button>`
             : `<span style="color:#aaa; font-size:0.8em;">No Access</span>`;
 
           tr.innerHTML = `
@@ -802,7 +1417,7 @@
       }
     }
 
-    window.editTransaction = async (txnId, oldNote, oldAmount, txnType, customerId, oldTimestamp) => {
+    window.editTransaction = async (txnId, oldNote, oldAmount, txnType, customerId, oldTimestamp, linkedTxnId = "", relatedPersonId = "") => {
       if (currentRole !== "admin") {
         alert("Permission Denied! Only Admin can edit transactions.");
         return;
@@ -836,54 +1451,126 @@
       try {
         const custRef = ref(db, 'customers/' + customerId);
         const custSnapshot = await get(custRef);
-        let currentBalance = custSnapshot.val().balance || 0;
+        const custData = custSnapshot.val() || {};
+        let currentBalance = custData.balance || 0;
+        let currentLoanBalance = custData.loanBalance || 0;
 
-        let balanceAdjustment = 0;
-        if (txnType === 'deposit') {
-          balanceAdjustment = newAmount - oldAmount;
-        } else {
-          balanceAdjustment = oldAmount - newAmount;
+        const diff = newAmount - oldAmount;
+
+        if (['deposit', 'lend_return', 'borrow'].includes(txnType)) {
+          currentBalance += diff;
+        } else if (['withdraw', 'lend', 'borrow_return'].includes(txnType)) {
+          currentBalance -= diff;
+        } else if (['person_lend', 'person_borrow_return'].includes(txnType)) {
+          currentLoanBalance += diff;
+        } else if (['person_lend_return', 'person_borrow'].includes(txnType)) {
+          currentLoanBalance -= diff;
         }
-        let updatedBalance = currentBalance + balanceAdjustment;
 
-        await update(custRef, { balance: updatedBalance });
+        const updates = {
+          [`customers/${customerId}/balance`]: currentBalance,
+          [`customers/${customerId}/loanBalance`]: currentLoanBalance,
+          [`ledger_history/${txnId}/note`]: newNote,
+          [`ledger_history/${txnId}/amount`]: newAmount,
+          [`ledger_history/${txnId}/timestamp`]: newTimestamp
+        };
 
-        const txnRef = ref(db, 'ledger_history/' + txnId);
-        await update(txnRef, {
-          note: newNote,
-          amount: newAmount,
-          timestamp: newTimestamp
-        });
+        if (linkedTxnId && relatedPersonId) {
+          const linkedSnap = await get(ref(db, 'ledger_history/' + linkedTxnId));
+          const relSnap = await get(ref(db, 'customers/' + relatedPersonId));
+          if (linkedSnap.exists() && relSnap.exists()) {
+            const linkedData = linkedSnap.val();
+            const relData = relSnap.val();
+            let relBal = relData.balance || 0;
+            let relLoanBal = relData.loanBalance || 0;
 
+            if (['deposit', 'lend_return', 'borrow'].includes(linkedData.type)) {
+              relBal += diff;
+            } else if (['withdraw', 'lend', 'borrow_return'].includes(linkedData.type)) {
+              relBal -= diff;
+            } else if (['person_lend', 'person_borrow_return'].includes(linkedData.type)) {
+              relLoanBal += diff;
+            } else if (['person_lend_return', 'person_borrow'].includes(linkedData.type)) {
+              relLoanBal -= diff;
+            }
+
+            updates[`customers/${relatedPersonId}/balance`] = relBal;
+            updates[`customers/${relatedPersonId}/loanBalance`] = relLoanBal;
+            updates[`ledger_history/${linkedTxnId}/amount`] = newAmount;
+            updates[`ledger_history/${linkedTxnId}/timestamp`] = newTimestamp;
+          }
+        }
+
+        await update(ref(db), updates);
         alert("Transaction updated successfully!");
       } catch (e) {
-        alert("Update error: " + e.message);
+        alert("Error updating transaction: " + e.message);
       }
     };
 
-    window.deleteTransaction = async (txnId, amount, txnType, customerId) => {
+    window.deleteTransaction = async (txnId, amount, txnType, customerId, linkedTxnId = "", relatedPersonId = "") => {
       if (currentRole !== "admin") {
         alert("Permission Denied! Only Admin can delete transactions.");
         return;
       }
 
-      if (!confirm("Are you sure you want to delete this transaction?")) {
+      if (!confirm("Are you sure you want to delete this transaction? This will adjust the customer's balance.")) {
         return;
       }
 
       try {
         const custRef = ref(db, 'customers/' + customerId);
         const custSnapshot = await get(custRef);
-        let currentBalance = custSnapshot.val().balance || 0;
+        const custData = custSnapshot.val() || {};
+        let currentBalance = custData.balance || 0;
+        let currentLoanBalance = custData.loanBalance || 0;
 
-        let updatedBalance = (txnType === 'deposit') ? currentBalance - amount : currentBalance + amount;
+        if (['deposit', 'lend_return', 'borrow'].includes(txnType)) {
+          currentBalance -= amount;
+        } else if (['withdraw', 'lend', 'borrow_return'].includes(txnType)) {
+          currentBalance += amount;
+        } else if (['person_lend', 'person_borrow_return'].includes(txnType)) {
+          currentLoanBalance -= amount;
+        } else if (['person_lend_return', 'person_borrow'].includes(txnType)) {
+          currentLoanBalance += amount;
+        }
 
-        await update(custRef, { balance: updatedBalance });
-        await remove(ref(db, 'ledger_history/' + txnId));
+        const updates = {
+          [`customers/${customerId}/balance`]: currentBalance,
+          [`customers/${customerId}/loanBalance`]: currentLoanBalance,
+          [`ledger_history/${txnId}`]: null
+        };
 
+        if (linkedTxnId && relatedPersonId) {
+          const linkedSnap = await get(ref(db, 'ledger_history/' + linkedTxnId));
+          const relSnap = await get(ref(db, 'customers/' + relatedPersonId));
+          if (linkedSnap.exists() && relSnap.exists()) {
+            const linkedData = linkedSnap.val();
+            const relData = relSnap.val();
+            let relBal = relData.balance || 0;
+            let relLoanBal = relData.loanBalance || 0;
+            const linkedAmt = linkedData.amount || amount;
+
+            if (['deposit', 'lend_return', 'borrow'].includes(linkedData.type)) {
+              relBal -= linkedAmt;
+            } else if (['withdraw', 'lend', 'borrow_return'].includes(linkedData.type)) {
+              relBal += linkedAmt;
+            } else if (['person_lend', 'person_borrow_return'].includes(linkedData.type)) {
+              relLoanBal -= linkedAmt;
+            } else if (['person_lend_return', 'person_borrow'].includes(linkedData.type)) {
+              relLoanBal += linkedAmt;
+            }
+
+            updates[`customers/${relatedPersonId}/balance`] = relBal;
+            updates[`customers/${relatedPersonId}/loanBalance`] = relLoanBal;
+            updates[`ledger_history/${linkedTxnId}`] = null;
+          }
+        }
+
+        await update(ref(db), updates);
         alert("Transaction deleted successfully!");
       } catch (e) {
-        alert("Delete error: " + e.message);
+        alert("Error deleting transaction: " + e.message);
       }
     };
   </script>
